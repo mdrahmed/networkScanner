@@ -18,8 +18,8 @@ docker run --rm -p 3000:3000 bkimminich/juice-shop
 ```
 Then, from the same machine, run ai scanner against localhost:
 ```
-# in the folder with ai_agent.py + network_scanner.py
-python3 ai_agent.py --hosts 127.0.0.1 --ports 3000 --mode ping --out juice_report.json
+# in the folder with scan_report.py + network_scanner.py
+python3 scan_report.py --hosts 127.0.0.1 --ports 3000 --mode ping --out juice_report.json
 ```
 ![owasp](pics/juice_report.png)
 
@@ -27,7 +27,7 @@ To test with DVWA (Damn Vulnerable Web App) — Docker,
 ```
 docker run --rm -p 80:80 vulnerables/web-dvwa
 # then scan:
-python3 ai_agent.py --hosts 127.0.0.1 --ports 80 --mode ping --out dvwa_report.json
+python3 scan_report.py --hosts 127.0.0.1 --ports 80 --mode ping --out dvwa_report.json
 ```
 ![dwva](pics/juice_report.png)
 

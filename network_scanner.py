@@ -23,18 +23,46 @@ from typing import List, Dict, Any
 # Optional import: scapy for ARP discovery
 try:
     from scapy.all import ARP, Ether, srp, conf  # type: ignore
+
     SCAPY_AVAILABLE = True
 except Exception:
     SCAPY_AVAILABLE = False
 
 # ---------- Configuration ----------
 DEFAULT_PORTS = [
-    21, 22, 23, 25, 53, 67, 68, 80, 110, 123, 139, 143, 161, 162, 389, 443, 445,
-    587, 631, 636, 993, 995, 3306, 3389, 5900, 8080, 8443
+    21,
+    22,
+    23,
+    25,
+    53,
+    67,
+    68,
+    80,
+    110,
+    123,
+    139,
+    143,
+    161,
+    162,
+    389,
+    443,
+    445,
+    587,
+    631,
+    636,
+    993,
+    995,
+    3306,
+    3389,
+    5900,
+    8080,
+    8443,
 ]
+
 
 def now_ts() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+
 
 def arp_discover(network_cidr: str, timeout: int = 2) -> List[str]:
     """
@@ -47,9 +75,10 @@ def arp_discover(network_cidr: str, timeout: int = 2) -> List[str]:
     net = network_cidr
     ether = Ether(dst="ff:ff:ff:ff:ff:ff")
     arp = ARP(pdst=net)
-    ans, _ = srp(ether/arp, timeout=timeout, retry=1)
+    ans, _ = srp(ether / arp, timeout=timeout, retry=1)
     hosts = [rcv.psrc for snd, rcv in ans]
     return hosts
+
 
 async def icmp_ping(ip: str, timeout: float = 1.0) -> bool:
     """
@@ -72,6 +101,7 @@ async def icmp_ping(ip: str, timeout: float = 1.0) -> bool:
             pass
     return False
 
+
 async def ping_sweep(network: str, concurrency: int = 200) -> List[str]:
     """
     Ping sweep over an IPv4 network using asyncio-based TCP reachability checks.
@@ -91,8 +121,11 @@ async def ping_sweep(network: str, concurrency: int = 200) -> List[str]:
     await asyncio.gather(*tasks)
     return alive
 
+
 # ---------- Port scanning ----------
-async def tcp_connect_scan(ip: str, ports: List[int], timeout: float = 1.0, concurrency: int = 400) -> Dict[int, Dict[str, Any]]:
+async def tcp_connect_scan(
+    ip: str, ports: List[int], timeout: float = 1.0, concurrency: int = 400
+) -> Dict[int, Dict[str, Any]]:
     """
     Asynchronous TCP connect scan + banner grab.
     Returns dict: port -> {open: bool, banner: str or None, latency_ms: float}
@@ -108,25 +141,31 @@ async def tcp_connect_scan(ip: str, ports: List[int], timeout: float = 1.0, conc
                 reader, writer = await asyncio.wait_for(fut, timeout=timeout)
                 latency = (time.time() - start) * 1000.0
                 banner = None
-                # A short banner (non-blocking)
+                # Read services that announce themselves first (for example SSH).
                 try:
-                    writer.write(b"\r\n")
-                    await writer.drain()
-                    await asyncio.sleep(0.1)
-                    n = await asyncio.wait_for(reader.read(1024), timeout=0.2)
+                    try:
+                        n = await asyncio.wait_for(reader.read(1024), timeout=0.2)
+                    except asyncio.TimeoutError:
+                        # HTTP servers generally wait for a complete request.
+                        writer.write(
+                            f"GET / HTTP/1.1\r\nHost: {ip}\r\nConnection: close\r\n\r\n".encode()
+                        )
+                        await writer.drain()
+                        n = await asyncio.wait_for(reader.read(4096), timeout=timeout)
                     if n:
-                        try:
-                            banner = n.decode(errors="ignore").strip()
-                        except Exception:
-                            banner = repr(n)
-                except Exception:
+                        banner = n.decode(errors="replace").strip()
+                except (OSError, asyncio.TimeoutError):
                     pass
                 try:
                     writer.close()
                     await writer.wait_closed()
                 except Exception:
                     pass
-                results[port] = {"open": True, "banner": banner, "latency_ms": round(latency, 2)}
+                results[port] = {
+                    "open": True,
+                    "banner": banner,
+                    "latency_ms": round(latency, 2),
+                }
             except Exception:
                 results[port] = {"open": False, "banner": None, "latency_ms": None}
 
@@ -134,8 +173,11 @@ async def tcp_connect_scan(ip: str, ports: List[int], timeout: float = 1.0, conc
     await asyncio.gather(*tasks)
     return results
 
+
 # ---------- Heuristics / Anomaly detection ----------
-def simple_anomaly_score(scan_result: Dict[str, Any], common_ports=DEFAULT_PORTS) -> Dict[str, Any]:
+def simple_anomaly_score(
+    scan_result: Dict[str, Any], common_ports=DEFAULT_PORTS
+) -> Dict[str, Any]:
     """
     Very simple heuristic scoring:
       - More open ports -> higher score
@@ -164,9 +206,17 @@ def simple_anomaly_score(scan_result: Dict[str, Any], common_ports=DEFAULT_PORTS
     score = min(score, 10.0)
     return {"score": round(score, 2), "notes": notes, "open_ports": host_open_ports}
 
+
 class NetworkScanner:
-    def __init__(self, network=None, hosts: List[str] = None, ports: List[int] = None,
-                 use_arp: bool = True, concurrency: int = 400, timeout: float = 1.0):
+    def __init__(
+        self,
+        network=None,
+        hosts: List[str] = None,
+        ports: List[int] = None,
+        use_arp: bool = True,
+        concurrency: int = 400,
+        timeout: float = 1.0,
+    ):
         self.network = network
         self.hosts = hosts or []
         self.ports = ports or DEFAULT_PORTS
@@ -191,7 +241,9 @@ class NetworkScanner:
                     self.hosts = hosts
                     return hosts
             except Exception as e:
-                print(f"[{now_ts()}] ARP discovery failed: {e} — falling back to ping sweep")
+                print(
+                    f"[{now_ts()}] ARP discovery failed: {e} — falling back to ping sweep"
+                )
         # Fallback to ping sweep
         print(f"[{now_ts()}] Running ping sweep on {self.network}")
         hosts = await ping_sweep(self.network, concurrency=min(self.concurrency, 500))
@@ -202,17 +254,26 @@ class NetworkScanner:
     async def scan_host(self, ip: str):
         # Run port scan
         ports_sorted = sorted(set(self.ports))
-        port_map = await tcp_connect_scan(ip, ports_sorted, timeout=self.timeout, concurrency=self.concurrency)
+        port_map = await tcp_connect_scan(
+            ip, ports_sorted, timeout=self.timeout, concurrency=self.concurrency
+        )
         # Build host result
         host_res = {
             "ip": ip,
-            "ports": {str(p): port_map.get(p, {"open": False, "banner": None, "latency_ms": None}) for p in ports_sorted},
-            "scanned_at": now_ts()
+            "ports": {
+                str(p): port_map.get(
+                    p, {"open": False, "banner": None, "latency_ms": None}
+                )
+                for p in ports_sorted
+            },
+            "scanned_at": now_ts(),
         }
         # Anomaly heuristics
         host_res["anomaly"] = simple_anomaly_score(host_res)
         self.results[ip] = host_res
-        print(f"[{now_ts()}] Scanned {ip}: {len([p for p in host_res['ports'] if host_res['ports'][p]['open']])} open ports")
+        print(
+            f"[{now_ts()}] Scanned {ip}: {len([p for p in host_res['ports'] if host_res['ports'][p]['open']])} open ports"
+        )
         return host_res
 
     async def run(self):
@@ -220,12 +281,16 @@ class NetworkScanner:
         if not hosts:
             print(f"[{now_ts()}] No hosts found to scan.")
             return {}
-        print(f"[{now_ts()}] Scanning {len(hosts)} hosts with up to {self.concurrency} concurrency...")
+        print(
+            f"[{now_ts()}] Scanning {len(hosts)} hosts with up to {self.concurrency} concurrency..."
+        )
         # Cap concurrency of host-level tasks
         sem = asyncio.Semaphore(self.concurrency)
+
         async def host_worker(ip):
             async with sem:
                 return await self.scan_host(ip)
+
         tasks = [host_worker(ip) for ip in hosts]
         await asyncio.gather(*tasks)
         return self.results
@@ -241,21 +306,32 @@ class NetworkScanner:
         for ip, info in self.results.items():
             anomaly = info.get("anomaly", {})
             for port, pinfo in info["ports"].items():
-                rows.append({
-                    "host": ip,
-                    "port": port,
-                    "open": pinfo["open"],
-                    "banner": pinfo["banner"],
-                    "latency_ms": pinfo["latency_ms"],
-                    "anomaly_score": anomaly.get("score"),
-                    "anomaly_notes": "; ".join(anomaly.get("notes", []))
-                })
-        fieldnames = ["host", "port", "open", "banner", "latency_ms", "anomaly_score", "anomaly_notes"]
+                rows.append(
+                    {
+                        "host": ip,
+                        "port": port,
+                        "open": pinfo["open"],
+                        "banner": pinfo["banner"],
+                        "latency_ms": pinfo["latency_ms"],
+                        "anomaly_score": anomaly.get("score"),
+                        "anomaly_notes": "; ".join(anomaly.get("notes", [])),
+                    }
+                )
+        fieldnames = [
+            "host",
+            "port",
+            "open",
+            "banner",
+            "latency_ms",
+            "anomaly_score",
+            "anomaly_notes",
+        ]
         with open(path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(rows)
         print(f"[{now_ts()}] Exported CSV -> {path}")
+
 
 # ---------- CLI ----------
 def parse_ports(s: str) -> List[int]:
@@ -266,32 +342,59 @@ def parse_ports(s: str) -> List[int]:
         if not p:
             continue
         if "-" in p:
-            a,b = p.split("-")
-            ports.extend(range(int(a), int(b)+1))
+            a, b = p.split("-")
+            ports.extend(range(int(a), int(b) + 1))
         else:
             ports.append(int(p))
     return sorted(set(ports))
 
+
 def main():
-    parser = argparse.ArgumentParser(description="Async Network Scanner (authorized use only).")
+    parser = argparse.ArgumentParser(
+        description="Async Network Scanner (authorized use only)."
+    )
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--network", "-n", help="Target network in CIDR (e.g., 192.168.1.0/24)")
+    group.add_argument(
+        "--network", "-n", help="Target network in CIDR (e.g., 192.168.1.0/24)"
+    )
     group.add_argument("--hosts", "-H", nargs="+", help="Explicit host IPs to scan")
-    parser.add_argument("--mode", choices=["arp", "ping"], default="arp",
-                        help="Discovery mode. ARP is fast for LANs (requires scapy/root). Ping uses TCP probes.")
-    parser.add_argument("--ports", "-p", default=",".join(map(str, DEFAULT_PORTS)),
-                        help="Comma-separated ports or ranges (e.g., 1-1024,80,443).")
-    parser.add_argument("--concurrency", "-c", type=int, default=400, help="Overall concurrency (default 400).")
-    parser.add_argument("--timeout", type=float, default=1.0, help="Per-connection timeout (seconds).")
+    parser.add_argument(
+        "--mode",
+        choices=["arp", "ping"],
+        default="arp",
+        help="Discovery mode. ARP is fast for LANs (requires scapy/root). Ping uses TCP probes.",
+    )
+    parser.add_argument(
+        "--ports",
+        "-p",
+        default=",".join(map(str, DEFAULT_PORTS)),
+        help="Comma-separated ports or ranges (e.g., 1-1024,80,443).",
+    )
+    parser.add_argument(
+        "--concurrency",
+        "-c",
+        type=int,
+        default=400,
+        help="Overall concurrency (default 400).",
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=1.0, help="Per-connection timeout (seconds)."
+    )
     parser.add_argument("--json", default="scan_results.json", help="JSON output path")
     parser.add_argument("--csv", default="scan_results.csv", help="CSV output path")
     args = parser.parse_args()
 
     ports = parse_ports(args.ports)
     hosts = args.hosts or None
-    use_arp = (args.mode == "arp")
-    scanner = NetworkScanner(network=args.network, hosts=hosts, ports=ports, use_arp=use_arp,
-                             concurrency=args.concurrency, timeout=args.timeout)
+    use_arp = args.mode == "arp"
+    scanner = NetworkScanner(
+        network=args.network,
+        hosts=hosts,
+        ports=ports,
+        use_arp=use_arp,
+        concurrency=args.concurrency,
+        timeout=args.timeout,
+    )
 
     try:
         asyncio.run(scanner.run())
@@ -301,6 +404,6 @@ def main():
     scanner.export_csv(args.csv)
     print("Done.")
 
+
 if __name__ == "__main__":
     main()
-

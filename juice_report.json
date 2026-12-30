@@ -11,7 +11,7 @@
         {
           "port": 3000,
           "banner": "",
-          "latency_ms": 0.32
+          "latency_ms": 0.46
         }
       ],
       "vulns": [],

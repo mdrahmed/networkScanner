@@ -10,16 +10,24 @@
       "open_ports": [
         {
           "port": 80,
-          "banner": "",
-          "latency_ms": 0.42
+          "banner": "HTTP/1.1 302 Found\r\nDate: Wed, 30 Dec 2026 23:33:50 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nSet-Cookie: PHPSESSID=5rau83147jdkm9qgdjv0kt9081; path=/\r\nExpires: Thu, 19 Nov 1981 08:52:00 GMT\r\nCache-Control: no-store, no-cache, must-revalidate\r\nPragma: no-cache\r\nSet-Cookie: PHPSESSID=5rau83147jdkm9qgdjv0kt9081; path=/\r\nSet-Cookie: security=low\r\nLocation: login.php\r\nContent-Length: 0\r\nConnection: close\r\nContent-Type: text/html; charset=UTF-8",
+          "latency_ms": 0.36
         }
       ],
-      "vulns": [],
+      "vulns": [
+        {
+          "port": 80,
+          "banner": "HTTP/1.1 302 Found\r\nDate: Wed, 30 Dec 2026 23:33:50 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nSet-Cookie: PHPSESSID=5rau83147jdkm9qgdjv0kt9081; path=/\r\nExpires: Thu, 19 Nov 1981 08:52:00 GMT\r\nCache-Control: no-store, no-cache, must-revalidate\r\nPragma: no-cache\r\nSet-Cookie: PHPSESSID=5rau83147jdkm9qgdjv0kt9081; path=/\r\nSet-Cookie: security=low\r\nLocation: login.php\r\nContent-Length: 0\r\nConnection: close\r\nContent-Type: text/html; charset=UTF-8",
+          "match": "php",
+          "info": "PHP visible in headers -> watch for vulnerable frameworks/plugins"
+        }
+      ],
       "executable_ports": [
         80
       ],
       "anomaly_score": 1.0,
       "notes": [
+        "1 matching known vuln patterns",
         "Executable/sensitive ports exposed: [80]"
       ]
     }
