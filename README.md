@@ -29,5 +29,5 @@ docker run --rm -p 80:80 vulnerables/web-dvwa
 # then scan:
 python3 scan_report.py --hosts 127.0.0.1 --ports 80 --mode ping --out dvwa_report.json
 ```
-![dwva](pics/juice_report.png)
+![dwva](pics/dvwa_report.png)
 
