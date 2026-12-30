@@ -1,5 +1,5 @@
-## GenAI Agent — Network Scan & Vulnerability Reporter
-This ai agent can scan the network to discover live hosts, identify open ports and services, and surface likely risky or vulnerable findings.
+## Network Vulnerability Scanner
+This scanner can scan the network to discover live hosts, identify open ports and services, and surface likely risky or vulnerable findings.
 
 Key features
  - Fast LAN discovery (ARP or TCP-based ping sweep) and async TCP connect port scanning.
