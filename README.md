@@ -21,7 +21,7 @@ Then, from the same machine, run ai scanner against localhost:
 # in the folder with scan_report.py + network_scanner.py
 python3 scan_report.py --hosts 127.0.0.1 --ports 3000 --mode ping --out juice_report.json
 ```
-![owasp](pics/juice_report.png)
+![owasp](pics/juice_report_.png)
 
 To test with DVWA (Damn Vulnerable Web App) — Docker,
 ```
