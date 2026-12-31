@@ -16,7 +16,7 @@ To test the scanner with OWASP Juice Shop (Docker),
 # pull & run Juice Shop; exposes on host port 3000
 docker run --rm -p 3000:3000 bkimminich/juice-shop
 ```
-Then, from the same machine, run ai scanner against localhost:
+Then, from the same machine, run scanner against localhost:
 ```
 # in the folder with scan_report.py + network_scanner.py
 python3 scan_report.py --hosts 127.0.0.1 --ports 3000 --mode ping --out juice_report.json
